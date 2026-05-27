@@ -8,6 +8,7 @@
     "client": {
       "name": "client",
       "dependencies": {
+        "better-auth": "^1.6.11",
         "react": "^19",
         "react-dom": "^19",
         "react-router": "^7",

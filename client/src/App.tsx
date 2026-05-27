@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Routes, Route } from 'react-router'
+import { Routes, Route, Navigate, Outlet } from 'react-router'
+import { authClient } from './lib/auth-client'
+import Login from './pages/Login'
+import Navbar from './components/Navbar'
 
 function Home() {
   const [status, setStatus] = useState<string | null>(null)
@@ -21,10 +24,25 @@ function Home() {
   )
 }
 
+function AuthLayout() {
+  const { data: session, isPending } = authClient.useSession()
+  if (isPending) return null
+  if (!session) return <Navigate to="/login" />
+  return (
+    <>
+      <Navbar />
+      <Outlet />
+    </>
+  )
+}
+
 function App() {
   return (
     <Routes>
-      <Route path="/" element={<Home />} />
+      <Route path="/login" element={<Login />} />
+      <Route element={<AuthLayout />}>
+        <Route path="/" element={<Home />} />
+      </Route>
     </Routes>
   )
 }
