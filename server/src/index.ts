@@ -11,11 +11,14 @@ app.use(express.json())
 app.use(express.urlencoded({ extended: false }))
 
 app.get('/api/health', async (_req, res) => {
-  await prisma.$queryRaw`SELECT 1`
-  res.json({ status: 'ok', db: 'connected' })
+  try {
+    await prisma.$queryRaw`SELECT 1`
+    res.json({ status: 'ok', db: 'connected' })
+  } catch {
+    res.status(503).json({ status: 'ok', db: 'disconnected' })
+  }
 })
 
-app.listen(PORT, async () => {
-  await prisma.$connect()
+app.listen(PORT, () => {
   console.log(`Server running on http://localhost:${PORT}`)
 })
