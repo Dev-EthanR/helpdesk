@@ -11,29 +11,43 @@ AI-powered ticket management system. Agents receive support emails, which are au
 - **AI**: Anthropic Claude API (classification, summaries, suggested replies)
 - **Email**: SendGrid or Mailgun (inbound webhooks + outbound replies)
 - **Deployment**: Docker + Railway/Fly.io
+- **E2E Tests**: Playwright (`e2e/` workspace, separate `helpdesk_test` DB)
 
 ## Project Structure
 
 ```
 helpdesk/
-├── client/         # React app (Vite)
+├── client/                   # React app (Vite)
 │   └── src/
 │       ├── main.tsx
 │       ├── App.tsx
-│       ├── components/ui/   # shadcn/ui components
+│       ├── components/ui/    # shadcn/ui components
 │       ├── lib/
-│       │   ├── utils.ts     # cn() utility
+│       │   ├── utils.ts      # cn() utility
 │       │   └── auth-client.ts
 │       └── pages/
-└── server/         # Express API
-    └── src/
-        └── index.ts
+├── server/                   # Express API
+│   └── src/
+│       ├── index.ts
+│       ├── lib/
+│       │   ├── auth.ts       # BetterAuth config
+│       │   └── prisma.ts
+│       ├── middleware/
+│       │   └── requireAuth.ts  # requireAuth / requireAdmin
+│       └── test-seed.ts      # truncates + seeds test DB
+└── e2e/                      # Playwright tests
+    ├── playwright.config.ts
+    ├── global-setup.ts       # migrate + seed helpdesk_test
+    ├── global-teardown.ts
+    ├── fixtures/index.ts
+    └── .env.test
 ```
 
 ## Running the Project
 
 ```bash
-bun run dev        # starts both client and server concurrently
+bun run dev          # starts both client and server concurrently
+bun run test:e2e     # run Playwright e2e tests
 ```
 
 Client proxies all `/api/*` requests to the server — no CORS issues in dev.
@@ -47,21 +61,65 @@ BetterAuth handles auth on both sides.
 - Email/password only — **sign up is disabled** (users must be seeded or created by an admin)
 - Auth routes mounted at `/api/auth/*` via `toNodeHandler(auth)` — must come before `express.json()`
 - User model has a custom `role` field (`agent` | `admin`); default role is `agent`, `input: false` (not user-settable)
-- Required env var: `BETTER_AUTH_SECRET`
 
 **Client** (`client/src/lib/auth-client.ts`):
 - `createAuthClient` from `better-auth/react`, pointing at `VITE_API_URL`
 - Session state: `authClient.useSession()` → `{ data: session, isPending }`
 - Sign in: `authClient.signIn.email({ email, password }, { onError })`
 
-**Env vars needed:**
-```
-# server
-BETTER_AUTH_SECRET=
-CLIENT_URL=http://localhost:5173
+## Authorization Middleware
 
-# client
+`server/src/middleware/requireAuth.ts` exports two middlewares:
+
+```ts
+requireAuth   // 401 if no valid session; attaches session to res.locals.session
+requireAdmin  // 401 if no session, 403 if role !== 'admin'
+```
+
+Apply to routes:
+```ts
+import { requireAdmin } from './middleware/requireAuth'
+app.use('/api/admin', requireAdmin, adminRouter)
+```
+
+## Security
+
+- **CORS**: restricted to `TRUSTED_ORIGINS` env var (comma-separated); falls back to `CLIENT_URL`
+- **Rate limiting**: sign-in endpoint limited to 10 req / 15 min — **production only** (`NODE_ENV=production`)
+- **Startup validation**: server throws on missing `BETTER_AUTH_SECRET` or `DATABASE_URL`
+
+## E2E Testing
+
+Run tests with `bun run test:e2e` from the root. Tests live in `e2e/tests/`.
+
+**Always use the `playwright-e2e-writer` agent to write e2e tests** — never write them inline. Invoke it after implementing any significant feature or UI flow:
+
+```
+Use the playwright-e2e-writer agent to write e2e tests for <feature>
+```
+
+The agent has full context on the test setup (test DB, fixtures, credentials, global-setup flow). See `e2e/playwright.config.ts` for config — do not recreate or modify it without reading it first.
+
+## Env Vars
+
+```
+# server/.env
+DATABASE_URL=postgresql://...
+BETTER_AUTH_SECRET=
+BETTER_AUTH_URL=http://localhost:3000
+CLIENT_URL=http://localhost:5173        # also used as CORS origin fallback
+TRUSTED_ORIGINS=                        # optional, comma-separated, overrides CLIENT_URL
+PORT=3000
+ADMIN_EMAIL=
+ADMIN_PASSWORD=
+
+# client/.env
 VITE_API_URL=http://localhost:3000
+
+# e2e/.env.test
+DATABASE_URL_TEST=postgresql://...helpdesk_test
+TEST_ADMIN_EMAIL=admin@test.local
+TEST_ADMIN_PASSWORD=test-admin-password
 ```
 
 ## UI Components (shadcn/ui)
@@ -74,7 +132,7 @@ VITE_API_URL=http://localhost:3000
 
 ## Package Management
 
-Use **bun** (not npm) for all installs in `client/`:
+Use **bun** (not npm) for all installs:
 
 ```bash
 bun add <package>
@@ -95,6 +153,7 @@ Key library IDs:
 - Express: `/websites/expressjs_en_5`
 - React: `/reactjs/react.dev`
 - shadcn/ui: `/shadcn-ui/ui`
+- Playwright: resolve via `mcp__context7__resolve-library-id`
 - Prisma: resolve via `mcp__context7__resolve-library-id`
 - React Router: resolve via `mcp__context7__resolve-library-id`
 - BetterAuth: resolve via `mcp__context7__resolve-library-id`
@@ -103,6 +162,5 @@ Key library IDs:
 
 - All routes are prefixed `/api/` on the server
 - Server port: `process.env.PORT ?? 3000`
-- Client origin for CORS: `process.env.CLIENT_URL ?? 'http://localhost:5173'`
 - TypeScript strict mode on both client and server
 - No comments unless the WHY is non-obvious

@@ -22,16 +22,16 @@ const trustedOrigins = (process.env.TRUSTED_ORIGINS ?? CLIENT_URL)
 
 app.use(cors({ origin: trustedOrigins, credentials: true }))
 
-// Rate limiting on sign-in — must be before toNodeHandler
-const signInRateLimit = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 10,
-  standardHeaders: 'draft-7',
-  legacyHeaders: false,
-  message: { error: 'Too many requests, please try again later.' },
-})
-
-app.use('/api/auth/sign-in', signInRateLimit)
+if (process.env.NODE_ENV === 'production') {
+  const signInRateLimit = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 10,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    message: { error: 'Too many requests, please try again later.' },
+  })
+  app.use('/api/auth/sign-in', signInRateLimit)
+}
 app.all('/api/auth/*splat', toNodeHandler(auth))
 
 app.use(express.json())
