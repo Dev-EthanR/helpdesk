@@ -1,21 +1,28 @@
-import { Router } from "express";
-import { createUserSchema } from "@helpdesk/core";
+import { Router, type Response } from "express";
+import { createUserSchema, editUserSchema } from "@helpdesk/core";
 import { hashPassword } from "better-auth/crypto";
 import { prisma } from "../lib/prisma";
 import { Role } from "../generated/prisma/enums";
+import type { ZodSafeParseError } from "zod";
 
 const router = Router();
 
+function validationError(res: Response, result: ZodSafeParseError<unknown>) {
+  return void res.status(400).json({ error: result.error.issues[0].message });
+}
+
+const userSelect = {
+  id: true,
+  name: true,
+  email: true,
+  role: true,
+  emailVerified: true,
+  createdAt: true,
+} as const;
+
 router.get("/", async (_req, res) => {
   const users = await prisma.user.findMany({
-    select: {
-      id: true,
-      name: true,
-      email: true,
-      role: true,
-      emailVerified: true,
-      createdAt: true,
-    },
+    select: userSelect,
     orderBy: { createdAt: "desc" },
   });
   res.json(users);
@@ -24,7 +31,7 @@ router.get("/", async (_req, res) => {
 router.post("/", async (req, res) => {
   const result = createUserSchema.safeParse(req.body);
   if (!result.success) {
-    return void res.status(400).json({ error: result.error.issues[0].message });
+    return validationError(res, result);
   }
   const { name, email, password } = result.data;
 
@@ -42,14 +49,7 @@ router.post("/", async (req, res) => {
       createdAt: new Date(),
       updatedAt: new Date(),
     },
-    select: {
-      id: true,
-      name: true,
-      email: true,
-      role: true,
-      emailVerified: true,
-      createdAt: true,
-    },
+    select: userSelect,
   });
 
   await prisma.account.create({
@@ -65,6 +65,45 @@ router.post("/", async (req, res) => {
   });
 
   res.status(201).json(user);
+});
+
+router.patch("/:id", async (req, res) => {
+  const result = editUserSchema.safeParse(req.body);
+  if (!result.success) {
+    return validationError(res, result);
+  }
+  const { name, email, password } = result.data;
+  const { id } = req.params;
+
+  const existing = await prisma.user.findUnique({ where: { id } });
+  if (!existing) return void res.status(404).json({ error: "User not found" });
+
+  if (email !== existing.email) {
+    const conflict = await prisma.user.findUnique({ where: { email } });
+    if (conflict) return void res.status(409).json({ error: "Email already in use" });
+  }
+
+  const updated = await prisma.user.update({
+    where: { id },
+    data: { name, email, updatedAt: new Date() },
+    select: userSelect,
+  });
+
+  const account = await prisma.account.findFirst({
+    where: { userId: id, providerId: "credential" },
+  });
+  if (account) {
+    await prisma.account.update({
+      where: { id: account.id },
+      data: {
+        accountId: email,
+        updatedAt: new Date(),
+        ...(password ? { password: await hashPassword(password) } : {}),
+      },
+    });
+  }
+
+  res.json(updated);
 });
 
 export default router;

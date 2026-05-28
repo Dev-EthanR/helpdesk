@@ -1,3 +1,4 @@
+import { PencilIcon } from 'lucide-react'
 import {
   Table,
   TableBody,
@@ -7,22 +8,16 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { Skeleton } from '@/components/ui/skeleton'
-
-type User = {
-  id: string
-  name: string | null
-  email: string
-  role: 'admin' | 'agent'
-  emailVerified: boolean
-  createdAt: string
-}
+import { Button } from '@/components/ui/button'
+import type { User } from '@/lib/types'
 
 interface UserTableProps {
   users: User[] | undefined
   isPending: boolean
+  onEdit: (user: User) => void
 }
 
-export default function UserTable({ users, isPending }: UserTableProps) {
+export default function UserTable({ users, isPending, onEdit }: UserTableProps) {
   if (isPending) {
     return (
       <Table>
@@ -32,6 +27,7 @@ export default function UserTable({ users, isPending }: UserTableProps) {
             <TableHead>Email</TableHead>
             <TableHead>Role</TableHead>
             <TableHead>Joined</TableHead>
+            <TableHead />
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -41,6 +37,7 @@ export default function UserTable({ users, isPending }: UserTableProps) {
               <TableCell><Skeleton className="h-4 w-48" /></TableCell>
               <TableCell><Skeleton className="h-5 w-14 rounded-full" /></TableCell>
               <TableCell><Skeleton className="h-4 w-20" /></TableCell>
+              <TableCell />
             </TableRow>
           ))}
         </TableBody>
@@ -58,6 +55,7 @@ export default function UserTable({ users, isPending }: UserTableProps) {
           <TableHead>Email</TableHead>
           <TableHead>Role</TableHead>
           <TableHead>Joined</TableHead>
+          <TableHead />
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -78,6 +76,16 @@ export default function UserTable({ users, isPending }: UserTableProps) {
             </TableCell>
             <TableCell className="text-muted-foreground">
               {new Date(user.createdAt).toLocaleDateString()}
+            </TableCell>
+            <TableCell className="text-right">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => onEdit(user)}
+                aria-label={`Edit ${user.name ?? user.email}`}
+              >
+                <PencilIcon className="h-4 w-4" />
+              </Button>
             </TableCell>
           </TableRow>
         ))}

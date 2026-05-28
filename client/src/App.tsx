@@ -56,6 +56,7 @@ function App() {
           <Route path="/admin/users" element={<UsersPage />} />
         </Route>
       </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )
 }

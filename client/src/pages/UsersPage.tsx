@@ -4,20 +4,15 @@ import axios from 'axios'
 import { Button } from '@/components/ui/button'
 import UserTable from '@/components/UserTable'
 import CreateUserDialog from '@/components/CreateUserDialog'
-
-type User = {
-  id: string
-  name: string | null
-  email: string
-  role: 'admin' | 'agent'
-  emailVerified: boolean
-  createdAt: string
-}
+import EditUserDialog from '@/components/EditUserDialog'
+import type { User } from '@/lib/types'
 
 const API = import.meta.env.VITE_API_URL
 
+type DialogState = { mode: 'create' } | { mode: 'edit'; user: User }
+
 export default function UsersPage() {
-  const [dialogOpen, setDialogOpen] = useState(false)
+  const [dialog, setDialog] = useState<DialogState | null>(null)
 
   const { data: users, isPending, isError } = useQuery({
     queryKey: ['admin', 'users'],
@@ -26,18 +21,33 @@ export default function UsersPage() {
         .then((r) => r.data),
   })
 
+  const closeDialog = () => setDialog(null)
+
   return (
     <div className="p-8 max-w-5xl mx-auto">
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-bold">Users</h1>
-        <Button onClick={() => setDialogOpen(true)}>Create User</Button>
+        <Button onClick={() => setDialog({ mode: 'create' })}>Create User</Button>
       </div>
 
       {isError && <p className="text-sm text-destructive">Failed to load users</p>}
 
-      <UserTable users={users} isPending={isPending} />
+      <UserTable
+        users={users}
+        isPending={isPending}
+        onEdit={(user) => setDialog({ mode: 'edit', user })}
+      />
 
-      <CreateUserDialog open={dialogOpen} onOpenChange={setDialogOpen} />
+      <CreateUserDialog
+        open={dialog?.mode === 'create'}
+        onOpenChange={(open) => { if (!open) closeDialog() }}
+      />
+
+      <EditUserDialog
+        user={dialog?.mode === 'edit' ? dialog.user : null}
+        open={dialog?.mode === 'edit'}
+        onOpenChange={(open) => { if (!open) closeDialog() }}
+      />
     </div>
   )
 }
