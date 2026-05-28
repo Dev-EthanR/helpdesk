@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "bun run --filter '*' dev",
     "build": "bun run --filter client build",
+    "test:unit": "bun run --filter client test",
     "test:e2e": "bun run --filter e2e test"
   }
 }
