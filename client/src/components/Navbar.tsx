@@ -14,7 +14,7 @@ export default function Navbar() {
   return (
     <nav className="h-14 border-b border-gray-200 bg-white flex items-center justify-between px-6">
       <div className="flex items-center gap-6">
-        <span className="font-semibold text-gray-900">Helpdesk</span>
+        <Link to="/" className="font-semibold text-gray-900">Helpdesk</Link>
         {role === 'admin' && (
           <Link to="/admin/users" className="text-sm text-gray-600 hover:text-gray-900 transition-colors">
             Users

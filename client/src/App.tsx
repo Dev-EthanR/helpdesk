@@ -5,9 +5,10 @@ import { authClient } from './lib/auth-client'
 import Login from './pages/Login'
 import Navbar from './components/Navbar'
 import UsersPage from './pages/UsersPage'
+import { Skeleton } from './components/ui/skeleton'
 
 function Home() {
-  const { data, isError } = useQuery({
+  const { data, isPending, isError } = useQuery({
     queryKey: ['health'],
     queryFn: () => axios.get<{ status: string }>('/api/health').then((r) => r.data),
   })
@@ -16,7 +17,10 @@ function Home() {
     <div className="p-8">
       <h1 className="text-2xl font-bold">Helpdesk</h1>
       <p className="mt-2 text-sm text-gray-500">
-        Server status: <span className="font-mono">{isError ? 'error' : (data?.status ?? 'loading...')}</span>
+        Server status:{' '}
+        {isPending
+          ? <Skeleton className="inline-block h-4 w-12 align-middle" />
+          : <span className="font-mono">{isError ? 'error' : data?.status}</span>}
       </p>
     </div>
   )
