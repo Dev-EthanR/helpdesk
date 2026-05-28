@@ -1,15 +1,39 @@
 import express from 'express'
 import cors from 'cors'
+import rateLimit from 'express-rate-limit'
 import { toNodeHandler } from 'better-auth/node'
 import { auth } from './lib/auth'
 import { prisma } from './lib/prisma'
+
+// Startup validation
+const REQUIRED_ENV = ['BETTER_AUTH_SECRET', 'DATABASE_URL'] as const
+for (const key of REQUIRED_ENV) {
+  if (!process.env[key]) throw new Error(`Missing required env var: ${key}`)
+}
 
 const app = express()
 const PORT = process.env.PORT ?? 3000
 const CLIENT_URL = process.env.CLIENT_URL ?? 'http://localhost:5173'
 
-app.use(cors({ origin: CLIENT_URL, credentials: true }))
+// CORS — restrict to explicitly trusted origins
+const trustedOrigins = (process.env.TRUSTED_ORIGINS ?? CLIENT_URL)
+  .split(',')
+  .map((o) => o.trim())
+
+app.use(cors({ origin: trustedOrigins, credentials: true }))
+
+// Rate limiting on sign-in — must be before toNodeHandler
+const signInRateLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: { error: 'Too many requests, please try again later.' },
+})
+
+app.use('/api/auth/sign-in', signInRateLimit)
 app.all('/api/auth/*splat', toNodeHandler(auth))
+
 app.use(express.json())
 app.use(express.urlencoded({ extended: false }))
 
@@ -21,6 +45,10 @@ app.get('/api/health', async (_req, res) => {
     res.status(503).json({ status: 'ok', db: 'disconnected' })
   }
 })
+
+// Admin routes — example:
+// import { requireAdmin } from './middleware/requireAuth'
+// app.use('/api/admin', requireAdmin, adminRouter)
 
 app.listen(PORT, () => {
   console.log(`Server running on http://localhost:${PORT}`)
