@@ -1,14 +1,9 @@
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import axios from 'axios'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
-import { Skeleton } from '@/components/ui/skeleton'
+import { Button } from '@/components/ui/button'
+import UserTable from '@/components/UserTable'
+import CreateUserDialog from '@/components/CreateUserDialog'
 
 type User = {
   id: string
@@ -19,77 +14,30 @@ type User = {
   createdAt: string
 }
 
+const API = import.meta.env.VITE_API_URL
+
 export default function UsersPage() {
+  const [dialogOpen, setDialogOpen] = useState(false)
+
   const { data: users, isPending, isError } = useQuery({
     queryKey: ['admin', 'users'],
     queryFn: () =>
-      axios.get<User[]>(`${import.meta.env.VITE_API_URL}/api/admin/users`, { withCredentials: true })
+      axios.get<User[]>(`${API}/api/admin/users`, { withCredentials: true })
         .then((r) => r.data),
   })
 
   return (
     <div className="p-8 max-w-5xl mx-auto">
-      <h1 className="text-2xl font-bold mb-6">Users</h1>
+      <div className="flex items-center justify-between mb-6">
+        <h1 className="text-2xl font-bold">Users</h1>
+        <Button onClick={() => setDialogOpen(true)}>Create User</Button>
+      </div>
 
       {isError && <p className="text-sm text-destructive">Failed to load users</p>}
 
-      {isPending && (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Name</TableHead>
-              <TableHead>Email</TableHead>
-              <TableHead>Role</TableHead>
-              <TableHead>Joined</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {Array.from({ length: 5 }).map((_, i) => (
-              <TableRow key={i}>
-                <TableCell><Skeleton className="h-4 w-32" /></TableCell>
-                <TableCell><Skeleton className="h-4 w-48" /></TableCell>
-                <TableCell><Skeleton className="h-5 w-14 rounded-full" /></TableCell>
-                <TableCell><Skeleton className="h-4 w-20" /></TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      )}
+      <UserTable users={users} isPending={isPending} />
 
-      {users && (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Name</TableHead>
-              <TableHead>Email</TableHead>
-              <TableHead>Role</TableHead>
-              <TableHead>Joined</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {users.map((user) => (
-              <TableRow key={user.id}>
-                <TableCell className="font-medium">{user.name ?? '—'}</TableCell>
-                <TableCell>{user.email}</TableCell>
-                <TableCell>
-                  <span
-                    className={
-                      user.role === 'admin'
-                        ? 'inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium bg-primary/10 text-primary'
-                        : 'inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium bg-muted text-muted-foreground'
-                    }
-                  >
-                    {user.role}
-                  </span>
-                </TableCell>
-                <TableCell className="text-muted-foreground">
-                  {new Date(user.createdAt).toLocaleDateString()}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      )}
+      <CreateUserDialog open={dialogOpen} onOpenChange={setDialogOpen} />
     </div>
   )
 }

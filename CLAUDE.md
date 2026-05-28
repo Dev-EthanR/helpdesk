@@ -165,6 +165,26 @@ Key library IDs:
 - Authenticated requests to the API need `{ withCredentials: true }` on the axios call
 - `QueryClient` is initialized in `main.tsx`; query keys follow `['resource']` or `['scope', 'resource']` conventions
 
+## Shared Schemas (`core` package)
+
+The `core/` workspace package (`@helpdesk/core`) holds Zod schemas shared between client and server.
+
+- **Always define Zod schemas in `core/src/schemas/`** and export them from `core/src/index.ts`
+- Import them in both the server route and the client form — never duplicate a schema
+- The inferred TypeScript type (`z.infer<typeof schema>`) is exported alongside the schema and used on both sides
+
+```
+core/src/schemas/user.ts   ← schema + exported type
+core/src/index.ts          ← re-exports everything
+server/src/routes/users.ts ← imports schema, uses safeParse
+client/src/pages/UsersPage.tsx ← imports schema + type, uses zodResolver
+```
+
+## Validation
+
+- **Server**: use Zod schemas from `@helpdesk/core`. Parse with `schema.safeParse(req.body)` and return the first issue message on failure. Put normalization (`.trim()`, `.toLowerCase()`, etc.) in the schema so `result.data` is ready to use directly.
+- **Client**: use Zod schemas from `@helpdesk/core` with **react-hook-form** (`zodResolver`) — no need to redeclare validation rules.
+
 ## Conventions
 
 - All routes are prefixed `/api/` on the server
