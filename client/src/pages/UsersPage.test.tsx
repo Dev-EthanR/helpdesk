@@ -1,4 +1,5 @@
 import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import axios from 'axios'
@@ -89,5 +90,51 @@ describe('UsersPage', () => {
       expect.stringContaining('/api/admin/users'),
       expect.objectContaining({ withCredentials: true })
     )
+  })
+})
+
+describe('Create User dialog', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockedGet.mockResolvedValue({ data: [] })
+  })
+
+  it('is not visible on initial render', () => {
+    render(<UsersPage />, { wrapper })
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('opens when the Create User button is clicked', async () => {
+    const user = userEvent.setup()
+    render(<UsersPage />, { wrapper })
+
+    await user.click(screen.getByRole('button', { name: 'Create User' }))
+
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(screen.getByText('Create User', { selector: '[data-slot="dialog-title"]' })).toBeInTheDocument()
+  })
+
+  it('closes when Escape is pressed', async () => {
+    const user = userEvent.setup()
+    render(<UsersPage />, { wrapper })
+
+    await user.click(screen.getByRole('button', { name: 'Create User' }))
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+
+    await user.keyboard('{Escape}')
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+
+  it('closes when clicking the backdrop', async () => {
+    const user = userEvent.setup()
+    render(<UsersPage />, { wrapper })
+
+    await user.click(screen.getByRole('button', { name: 'Create User' }))
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+
+    await user.click(document.querySelector('[data-slot="dialog-overlay"]')!)
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
 })
