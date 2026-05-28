@@ -4,6 +4,8 @@ import rateLimit from 'express-rate-limit'
 import { toNodeHandler } from 'better-auth/node'
 import { auth } from './lib/auth'
 import { prisma } from './lib/prisma'
+import { requireAdmin } from './middleware/requireAuth'
+import adminRouter from './routes/admin'
 
 // Startup validation
 const REQUIRED_ENV = ['BETTER_AUTH_SECRET', 'DATABASE_URL'] as const
@@ -46,9 +48,7 @@ app.get('/api/health', async (_req, res) => {
   }
 })
 
-// Admin routes — example:
-// import { requireAdmin } from './middleware/requireAuth'
-// app.use('/api/admin', requireAdmin, adminRouter)
+app.use('/api/admin', requireAdmin, adminRouter)
 
 app.listen(PORT, () => {
   console.log(`Server running on http://localhost:${PORT}`)

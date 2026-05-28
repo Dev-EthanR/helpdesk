@@ -4,7 +4,7 @@ AI-powered ticket management system. Agents receive support emails, which are au
 
 ## Tech Stack
 
-- **Client**: React 19 + TypeScript + Tailwind CSS v4 + React Router v7 + shadcn/ui (Vite, port 5173)
+- **Client**: React 19 + TypeScript + Tailwind CSS v4 + React Router v7 + shadcn/ui + Axios + TanStack Query (Vite, port 5173)
 - **Server**: Express v5 + TypeScript, running on Bun (port 3000)
 - **Database**: PostgreSQL via Prisma ORM
 - **Auth**: BetterAuth (database-backed sessions)
@@ -157,6 +157,13 @@ Key library IDs:
 - Prisma: resolve via `mcp__context7__resolve-library-id`
 - React Router: resolve via `mcp__context7__resolve-library-id`
 - BetterAuth: resolve via `mcp__context7__resolve-library-id`
+
+## Data Fetching (Client)
+
+- Use **Axios** for all HTTP requests — never `fetch`
+- Use **TanStack Query** (`useQuery`, `useMutation`) for all server state — never `useEffect` + `useState` for fetching
+- Authenticated requests to the API need `{ withCredentials: true }` on the axios call
+- `QueryClient` is initialized in `main.tsx`; query keys follow `['resource']` or `['scope', 'resource']` conventions
 
 ## Conventions
 
