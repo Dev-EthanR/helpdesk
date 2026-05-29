@@ -5,4 +5,7 @@ export type User = {
   role: 'admin' | 'agent'
   emailVerified: boolean
   createdAt: string
+  deletedAt?: string | null
 }
+
+export type { Ticket } from '@helpdesk/core'

@@ -1,0 +1,22 @@
+import { Router } from 'express'
+import { inboundEmailSchema } from '@helpdesk/core'
+import { prisma } from '../lib/prisma'
+import { TicketCategory } from '../generated/prisma/enums'
+import { requireWebhookSecret } from '../middleware/requireWebhookSecret'
+import { validationError } from '../lib/validationError'
+
+const router = Router()
+
+router.use(requireWebhookSecret)
+
+router.post('/email', async (req, res) => {
+  const result = inboundEmailSchema.safeParse(req.body)
+  if (!result.success) return validationError(res, result)
+  const { subject, body, fromEmail, fromName } = result.data
+  const ticket = await prisma.ticket.create({
+    data: { subject, body, fromEmail, fromName: fromName ?? null, category: TicketCategory.general_question },
+  })
+  res.status(201).json({ id: ticket.id })
+})
+
+export default router

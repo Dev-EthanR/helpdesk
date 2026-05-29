@@ -30,8 +30,9 @@ helpdesk/
 │   └── src/
 │       ├── index.ts
 │       ├── lib/
-│       │   ├── auth.ts       # BetterAuth config
-│       │   └── prisma.ts
+│       │   ├── auth.ts           # BetterAuth config
+│       │   ├── prisma.ts
+│       │   └── validationError.ts  # shared 400 helper for safeParse failures
 │       ├── middleware/
 │       │   └── requireAuth.ts  # requireAuth / requireAdmin
 │       └── test-seed.ts      # truncates + seeds test DB
@@ -184,6 +185,15 @@ client/src/pages/UsersPage.tsx ← imports schema + type, uses zodResolver
 
 - **Server**: use Zod schemas from `@helpdesk/core`. Parse with `schema.safeParse(req.body)` and return the first issue message on failure. Put normalization (`.trim()`, `.toLowerCase()`, etc.) in the schema so `result.data` is ready to use directly.
 - **Client**: use Zod schemas from `@helpdesk/core` with **react-hook-form** (`zodResolver`) — no need to redeclare validation rules.
+
+For the 400 error response, use the shared helper — never inline the pattern:
+
+```ts
+import { validationError } from '../lib/validationError'
+
+const result = schema.safeParse(req.body)
+if (!result.success) return validationError(res, result)
+```
 
 ## Conventions
 

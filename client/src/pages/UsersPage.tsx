@@ -5,11 +5,15 @@ import { Button } from '@/components/ui/button'
 import UserTable from '@/components/UserTable'
 import CreateUserDialog from '@/components/CreateUserDialog'
 import EditUserDialog from '@/components/EditUserDialog'
+import DeleteUserDialog from '@/components/DeleteUserDialog'
 import type { User } from '@/lib/types'
 
 const API = import.meta.env.VITE_API_URL
 
-type DialogState = { mode: 'create' } | { mode: 'edit'; user: User }
+type DialogState =
+  | { mode: 'create' }
+  | { mode: 'edit'; user: User }
+  | { mode: 'delete'; user: User }
 
 export default function UsersPage() {
   const [dialog, setDialog] = useState<DialogState | null>(null)
@@ -36,6 +40,7 @@ export default function UsersPage() {
         users={users}
         isPending={isPending}
         onEdit={(user) => setDialog({ mode: 'edit', user })}
+        onDelete={(user) => setDialog({ mode: 'delete', user })}
       />
 
       <CreateUserDialog
@@ -46,6 +51,12 @@ export default function UsersPage() {
       <EditUserDialog
         user={dialog?.mode === 'edit' ? dialog.user : null}
         open={dialog?.mode === 'edit'}
+        onOpenChange={(open) => { if (!open) closeDialog() }}
+      />
+
+      <DeleteUserDialog
+        user={dialog?.mode === 'delete' ? dialog.user : null}
+        open={dialog?.mode === 'delete'}
         onOpenChange={(open) => { if (!open) closeDialog() }}
       />
     </div>

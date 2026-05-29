@@ -17,6 +17,12 @@ export default function Navbar() {
         <Link to="/" className="font-semibold text-gray-900">
           Helpdesk
         </Link>
+        <Link
+          to="/tickets"
+          className="text-sm text-gray-600 hover:text-gray-900 transition-colors"
+        >
+          Tickets
+        </Link>
         {role === "admin" && (
           <Link
             to="/admin/users"
