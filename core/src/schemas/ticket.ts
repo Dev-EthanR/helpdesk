@@ -1,5 +1,17 @@
 import { z } from 'zod'
 
+export const TicketStatus = {
+  open:     'open',
+  resolved: 'resolved',
+  closed:   'closed',
+} as const
+
+export const TicketCategory = {
+  general_question:    'general_question',
+  technical_question:  'technical_question',
+  refund_request:      'refund_request',
+} as const
+
 export const inboundEmailSchema = z.object({
   subject:   z.string().trim().min(1, 'Subject is required'),
   body:      z.string().trim().min(1, 'Body is required'),
@@ -12,8 +24,8 @@ export const ticketSchema = z.object({
   id:         z.string(),
   subject:    z.string(),
   body:       z.string(),
-  status:     z.enum(['open', 'resolved', 'closed']),
-  category:   z.enum(['general_question', 'technical_question', 'refund_request']),
+  status:     z.nativeEnum(TicketStatus),
+  category:   z.nativeEnum(TicketCategory),
   fromEmail:  z.string(),
   fromName:   z.string().nullable(),
   assigneeId: z.string().nullable(),
