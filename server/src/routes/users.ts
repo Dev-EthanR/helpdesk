@@ -5,6 +5,8 @@ import { prisma } from "../lib/prisma";
 import { Role } from "../generated/prisma/enums";
 import { validationError } from "../lib/validationError";
 
+const router = Router();
+
 const userSelect = {
   id: true,
   name: true,
