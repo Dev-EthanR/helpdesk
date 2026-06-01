@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { prisma } from '../lib/prisma'
-import { polishReply } from '../lib/ai'
+import { polishReply, summarizeTicket } from '../lib/ai'
 import { TicketStatus, TicketCategory, assignTicketSchema, createReplySchema } from '@helpdesk/core'
 import { validationError } from '../lib/validationError'
 
@@ -63,6 +63,32 @@ router.get('/:id/messages', async (req, res) => {
     select: { id: true, body: true, fromAgent: true, ticketId: true, createdAt: true },
   })
   res.json(messages.map((m) => ({ ...m, senderType: toSenderType(m.fromAgent), fromAgent: undefined })))
+})
+
+router.post('/:id/summary', async (req, res) => {
+  const ticket = await prisma.ticket.findUnique({
+    where: { id: req.params.id },
+    select: { subject: true, body: true },
+  })
+  if (!ticket) return res.status(404).json({ error: 'Ticket not found' })
+
+  const messages = await prisma.message.findMany({
+    where: { ticketId: req.params.id },
+    orderBy: { createdAt: 'asc' },
+    select: { body: true, fromAgent: true },
+  })
+
+  try {
+    const summary = await summarizeTicket(
+      ticket.subject,
+      ticket.body,
+      messages.map((m) => ({ body: m.body, senderType: m.fromAgent ? 'agent' : 'customer' as const })),
+    )
+    res.json({ summary })
+  } catch (err) {
+    console.error('summary error:', err)
+    res.status(500).json({ error: 'Failed to generate summary. Check that OPENAI_API_KEY is set and the model is available.' })
+  }
 })
 
 router.post('/:id/polish-reply', async (req, res) => {

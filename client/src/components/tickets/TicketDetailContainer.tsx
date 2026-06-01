@@ -81,6 +81,17 @@ export function TicketDetailContainer({ ticketId }: { ticketId: string }) {
 
   const hasBody = !!watch('body')?.trim()
 
+  const summarizeMutation = useMutation({
+    mutationFn: () =>
+      axios
+        .post<{ summary: string }>(
+          `${API}/api/tickets/${ticketId}/summary`,
+          {},
+          { withCredentials: true },
+        )
+        .then((r) => r.data),
+  })
+
   const replyMutation = useMutation({
     mutationFn: (values: CreateReplyValues) =>
       axios.post<Message>(
@@ -102,6 +113,33 @@ export function TicketDetailContainer({ ticketId }: { ticketId: string }) {
       {/* ── Left column ── */}
       <div className="space-y-5">
         <TicketDetail ticket={ticket} />
+
+        <div className="space-y-2">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={summarizeMutation.isPending}
+            onClick={() => summarizeMutation.mutate()}
+          >
+            <Sparkles className="h-3.5 w-3.5 mr-1.5" />
+            {summarizeMutation.isPending
+              ? 'Summarizing…'
+              : summarizeMutation.data
+                ? 'Re-generate summary'
+                : 'Summarize'}
+          </Button>
+          {summarizeMutation.data && (
+            <p className="text-sm text-muted-foreground leading-relaxed border-l-2 border-border pl-3">
+              {summarizeMutation.data.summary}
+            </p>
+          )}
+          {summarizeMutation.isError && (
+            <p className="text-sm text-destructive">
+              {(summarizeMutation.error as any)?.response?.data?.error ?? 'Failed to generate summary.'}
+            </p>
+          )}
+        </div>
 
         <Card>
           <CardContent className="pt-5 space-y-5">
