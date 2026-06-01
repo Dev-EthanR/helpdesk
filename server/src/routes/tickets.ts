@@ -16,6 +16,15 @@ const ticketSelect = {
   assigneeId: true, createdAt: true, updatedAt: true,
 } as const
 
+router.get('/:id', async (req, res) => {
+  const ticket = await prisma.ticket.findUnique({
+    select: ticketSelect,
+    where: { id: req.params.id },
+  })
+  if (!ticket) return res.status(404).json({ error: 'Ticket not found' })
+  res.json(ticket)
+})
+
 router.get('/', async (req, res) => {
   const sortBy: SortableField = SORTABLE_FIELDS.includes(req.query.sortBy as SortableField)
     ? (req.query.sortBy as SortableField)
