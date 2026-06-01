@@ -8,9 +8,11 @@
     "test:seed": "bun src/test-seed.ts"
   },
   "dependencies": {
+    "@ai-sdk/openai": "^3.0.67",
     "@helpdesk/core": "workspace:*",
     "@prisma/adapter-pg": "^7.8.0",
     "@prisma/client": "^7",
+    "ai": "^6.0.193",
     "better-auth": "^1.6.11",
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",

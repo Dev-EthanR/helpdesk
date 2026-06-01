@@ -1,5 +1,6 @@
 import { Router } from 'express'
 import { prisma } from '../lib/prisma'
+import { polishReply } from '../lib/ai'
 import { TicketStatus, TicketCategory, assignTicketSchema, createReplySchema } from '@helpdesk/core'
 import { validationError } from '../lib/validationError'
 
@@ -62,6 +63,24 @@ router.get('/:id/messages', async (req, res) => {
     select: { id: true, body: true, fromAgent: true, ticketId: true, createdAt: true },
   })
   res.json(messages.map((m) => ({ ...m, senderType: toSenderType(m.fromAgent), fromAgent: undefined })))
+})
+
+router.post('/:id/polish-reply', async (req, res) => {
+  const result = createReplySchema.safeParse(req.body)
+  if (!result.success) return validationError(res, result)
+
+  const ticket = await prisma.ticket.findUnique({ where: { id: req.params.id }, select: { fromName: true, fromEmail: true } })
+  if (!ticket) return res.status(404).json({ error: 'Ticket not found' })
+
+  try {
+    const agentName = res.locals.session.user.name ?? res.locals.session.user.email
+    const customerName = (ticket.fromName ?? ticket.fromEmail).split(' ')[0]
+    const text = await polishReply(result.data.body, agentName, customerName)
+    res.json({ body: text })
+  } catch (err) {
+    console.error('polish-reply error:', err)
+    res.status(500).json({ error: 'Failed to polish reply. Check that OPENAI_API_KEY is set and the model is available.' })
+  }
 })
 
 router.post('/:id/messages', async (req, res) => {

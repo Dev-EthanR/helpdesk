@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useForm } from 'react-hook-form'
 import axios from 'axios'
-import { Send } from 'lucide-react'
-import { useState } from 'react'
+import { Send, Sparkles } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
@@ -11,7 +11,7 @@ import { UpdateTicket } from '@/components/tickets/UpdateTicket'
 import { ThreadEntry } from '@/components/tickets/ThreadEntry'
 import { TicketDetailSkeleton } from '@/components/tickets/TicketSkeleton'
 import type { Ticket } from '@/lib/types'
-import type { Message } from '@helpdesk/core'
+import { type CreateReplyValues, type Message } from '@helpdesk/core'
 
 const API = import.meta.env.VITE_API_URL
 
@@ -20,7 +20,16 @@ type Agent = { id: string; name: string | null; email: string }
 
 export function TicketDetailContainer({ ticketId }: { ticketId: string }) {
   const queryClient = useQueryClient()
-  const [replyBody, setReplyBody] = useState('')
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    setValue,
+    getValues,
+    watch,
+    formState: { isSubmitting },
+  } = useForm<CreateReplyValues>()
 
   const { data: ticket, isPending, isError } = useQuery({
     queryKey: ['tickets', ticketId],
@@ -56,24 +65,34 @@ export function TicketDetailContainer({ ticketId }: { ticketId: string }) {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['tickets', ticketId] }),
   })
 
-  const replyMutation = useMutation({
+  const polishMutation = useMutation({
     mutationFn: (body: string) =>
+      axios
+        .post<{ body: string }>(
+          `${API}/api/tickets/${ticketId}/polish-reply`,
+          { body },
+          { withCredentials: true },
+        )
+        .then((r) => r.data),
+    onSuccess: (data) => {
+      setValue('body', data.body, { shouldValidate: true, shouldDirty: true })
+    },
+  })
+
+  const hasBody = !!watch('body')?.trim()
+
+  const replyMutation = useMutation({
+    mutationFn: (values: CreateReplyValues) =>
       axios.post<Message>(
         `${API}/api/tickets/${ticketId}/messages`,
-        { body },
+        values,
         { withCredentials: true },
       ),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['tickets', ticketId, 'messages'] })
-      setReplyBody('')
+      reset()
     },
   })
-
-  function handleReply(e: React.FormEvent) {
-    e.preventDefault()
-    if (!replyBody.trim()) return
-    replyMutation.mutate(replyBody)
-  }
 
   if (isError) return <p className="text-sm text-destructive">Failed to load ticket.</p>
   if (isPending) return <TicketDetailSkeleton />
@@ -100,20 +119,41 @@ export function TicketDetailContainer({ ticketId }: { ticketId: string }) {
               </div>
             )}
 
-            <form onSubmit={handleReply} className="space-y-3 pt-2 border-t">
+            <form
+              onSubmit={handleSubmit((values) => replyMutation.mutate(values))}
+              className="space-y-3 pt-2 border-t"
+              noValidate
+            >
               <Textarea
                 placeholder="Write a reply…"
-                value={replyBody}
-                onChange={(e) => setReplyBody(e.target.value)}
                 rows={3}
                 className="resize-none"
                 disabled={replyMutation.isPending}
+                {...register('body')}
               />
-              <div className="flex justify-end">
+              {polishMutation.isError && (
+                <p className="text-sm text-destructive">
+                  {(polishMutation.error as any)?.response?.data?.error ?? 'Failed to polish reply.'}
+                </p>
+              )}
+              <div className="flex justify-end gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={!hasBody || polishMutation.isPending || replyMutation.isPending}
+                  onClick={() => {
+                    const body = getValues('body')
+                    if (body.trim()) polishMutation.mutate(body)
+                  }}
+                >
+                  <Sparkles className="h-3.5 w-3.5 mr-1.5" />
+                  {polishMutation.isPending ? 'Polishing…' : 'Polish'}
+                </Button>
                 <Button
                   type="submit"
                   size="sm"
-                  disabled={!replyBody.trim() || replyMutation.isPending}
+                  disabled={!hasBody || isSubmitting || replyMutation.isPending || polishMutation.isPending}
                 >
                   <Send className="h-3.5 w-3.5 mr-1.5" />
                   Send Reply
