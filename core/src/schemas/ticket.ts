@@ -25,6 +25,20 @@ export const assignTicketSchema = z.object({
 })
 export type AssignTicketValues = z.infer<typeof assignTicketSchema>
 
+export const messageSchema = z.object({
+  id:         z.string(),
+  body:       z.string(),
+  senderType: z.enum(['agent', 'customer']),
+  ticketId:   z.string(),
+  createdAt:  z.string(),
+})
+export type Message = z.infer<typeof messageSchema>
+
+export const createReplySchema = z.object({
+  body: z.string().trim().min(1, 'Reply cannot be empty'),
+})
+export type CreateReplyValues = z.infer<typeof createReplySchema>
+
 export const ticketSchema = z.object({
   id:         z.string(),
   subject:    z.string(),

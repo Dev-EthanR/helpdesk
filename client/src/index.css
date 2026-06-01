@@ -121,6 +121,14 @@
   .link {
     @apply hover:underline hover:text-foreground;
   }
+
+  .avatar-circle {
+    @apply flex shrink-0 items-center justify-center rounded-full font-semibold select-none;
+  }
+
+  .card-panel {
+    @apply rounded-xl ring-1 ring-foreground/10 bg-card p-5;
+  }
 }
 
 @layer base {
