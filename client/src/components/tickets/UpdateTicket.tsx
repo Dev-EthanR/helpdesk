@@ -12,14 +12,14 @@ import type { Ticket } from '@/lib/types'
 type Agent = { id: string; name: string | null; email: string }
 
 const STATUS_STYLES: Record<Ticket['status'], string> = {
-  open: 'bg-blue-50 text-blue-700 ring-blue-600/20',
-  resolved: 'bg-green-50 text-green-700 ring-green-600/20',
-  closed: 'bg-muted text-muted-foreground ring-border',
+  open: 'bg-amber-500/10 text-amber-400 ring-amber-500/20',
+  resolved: 'bg-emerald-500/10 text-emerald-400 ring-emerald-500/20',
+  closed: 'bg-white/5 text-muted-foreground ring-white/10',
 }
 
 const STATUS_DOT: Record<Ticket['status'], string> = {
-  open: 'bg-blue-500',
-  resolved: 'bg-green-500',
+  open: 'bg-amber-500 dot-pulse',
+  resolved: 'bg-emerald-500',
   closed: 'bg-muted-foreground',
 }
 

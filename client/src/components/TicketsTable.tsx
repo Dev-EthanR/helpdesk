@@ -19,8 +19,29 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { Ticket } from "@/lib/types";
 import type { Dispatch, SetStateAction } from "react";
 
+const statusStyles: Record<string, string> = {
+  open: "bg-amber-500/10 text-amber-400 ring-1 ring-inset ring-amber-500/20",
+  resolved: "bg-emerald-500/10 text-emerald-400 ring-1 ring-inset ring-emerald-500/20",
+  closed: "bg-white/5 text-muted-foreground ring-1 ring-inset ring-white/10",
+};
+
+const statusDotStyles: Record<string, string> = {
+  open: "bg-amber-500 dot-pulse",
+  resolved: "bg-emerald-500",
+  closed: "bg-muted-foreground",
+};
+
+function StatusBadge({ status }: { status: string }) {
+  return (
+    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${statusStyles[status] ?? "bg-white/5 text-muted-foreground ring-1 ring-inset ring-white/10"}`}>
+      <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${statusDotStyles[status] ?? "bg-muted-foreground"}`} />
+      {status.charAt(0).toUpperCase() + status.slice(1)}
+    </span>
+  );
+}
+
 const Badge = ({ children }: { children: React.ReactNode }) => (
-  <span className="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium bg-muted text-muted-foreground">
+  <span className="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium bg-white/5 text-muted-foreground ring-1 ring-inset ring-white/8">
     {children}
   </span>
 );
@@ -52,7 +73,7 @@ const columns: ColumnDef<Ticket>[] = [
   {
     accessorKey: "status",
     header: "Status",
-    cell: ({ getValue }) => <Badge>{getValue<string>()}</Badge>,
+    cell: ({ getValue }) => <StatusBadge status={getValue<string>()} />,
   },
   {
     accessorKey: "createdAt",

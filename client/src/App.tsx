@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import axios from 'axios'
 import { authClient } from './lib/auth-client'
 import Login from './pages/Login'
-import Navbar from './components/Navbar'
+import Sidebar from './components/Sidebar'
 import UsersPage from './pages/UsersPage'
 import TicketsPage from './pages/TicketsPage'
 import TicketDetailPage from './pages/TicketDetailPage'
@@ -34,10 +34,12 @@ function AuthLayout() {
   if (isPending) return null
   if (!session) return <Navigate to="/login" />
   return (
-    <>
-      <Navbar />
-      <Outlet />
-    </>
+    <div className="flex h-screen overflow-hidden">
+      <Sidebar />
+      <main className="flex-1 overflow-y-auto">
+        <Outlet />
+      </main>
+    </div>
   )
 }
 

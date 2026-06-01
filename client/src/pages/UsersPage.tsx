@@ -30,7 +30,10 @@ export default function UsersPage() {
   return (
     <div className="p-8 max-w-5xl mx-auto">
       <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold">Users</h1>
+        <div>
+          <p className="text-xs font-bold tracking-widest uppercase text-muted-foreground/50 mb-1">Admin</p>
+          <h1 className="text-3xl font-bold">Users</h1>
+        </div>
         <Button onClick={() => setDialog({ mode: 'create' })}>Create User</Button>
       </div>
 

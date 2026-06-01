@@ -34,18 +34,42 @@ type StatCardProps = {
   label: string;
   value: string | number;
   sub?: string;
+  highlight?: boolean;
   className?: string;
 };
 
-function StatCard({ label, value, sub, className }: StatCardProps) {
+function StatCard({ label, value, sub, highlight, className }: StatCardProps) {
   return (
-    <div className={cn("rounded-xl border border-gray-200 bg-white p-6 shadow-sm", className)}>
-      <p className="text-sm font-medium text-gray-500">{label}</p>
-      <p className="mt-2 text-3xl font-bold text-gray-900">{value}</p>
-      {sub && <p className="mt-1 text-sm text-gray-400">{sub}</p>}
+    <div
+      className={cn(
+        "card-panel flex flex-col gap-3",
+        highlight && "border-primary/30 bg-primary/5",
+        className
+      )}
+    >
+      <p className="text-xs font-bold tracking-widest uppercase text-muted-foreground/70">{label}</p>
+      <p className={cn(
+        "text-4xl font-bold tracking-tight leading-none",
+        highlight ? "text-primary" : "text-foreground"
+      )}>
+        {value}
+      </p>
+      {sub && <p className="text-xs text-muted-foreground">{sub}</p>}
     </div>
   );
 }
+
+const CustomTooltip = ({ active, payload, label }: { active?: boolean; payload?: Array<{ value: number }>; label?: string }) => {
+  if (active && payload?.length) {
+    return (
+      <div className="rounded-lg border border-white/10 bg-card px-3 py-2 shadow-xl text-xs">
+        <p className="text-muted-foreground mb-1">{label}</p>
+        <p className="font-bold text-primary">{payload[0].value} tickets</p>
+      </div>
+    );
+  }
+  return null;
+};
 
 export default function DashboardPage() {
   const { data: stats, isPending: statsPending, isError: statsError } = useQuery({
@@ -67,18 +91,15 @@ export default function DashboardPage() {
   if (statsPending) {
     return (
       <div className="p-8 max-w-5xl mx-auto">
-        <h1 className="text-2xl font-bold mb-8">Dashboard</h1>
+        <div className="mb-8">
+          <p className="text-xs font-bold tracking-widest uppercase text-muted-foreground/50 mb-1">Overview</p>
+          <h1 className="text-3xl font-bold">Dashboard</h1>
+        </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
           {Array.from({ length: 5 }).map((_, i) => (
-            <div
-              key={i}
-              className={cn(
-                "rounded-xl border border-gray-200 bg-white p-6 shadow-sm animate-pulse",
-                i === 4 && "sm:col-span-2 lg:col-span-1",
-              )}
-            >
-              <div className="h-4 bg-gray-200 rounded w-2/3 mb-3" />
-              <div className="h-8 bg-gray-200 rounded w-1/3" />
+            <div key={i} className={cn("card-panel animate-pulse", i === 4 && "sm:col-span-2 lg:col-span-1")}>
+              <div className="h-3 bg-white/8 rounded w-2/3 mb-4" />
+              <div className="h-9 bg-white/8 rounded w-1/3" />
             </div>
           ))}
         </div>
@@ -89,7 +110,7 @@ export default function DashboardPage() {
   if (statsError || !stats) {
     return (
       <div className="p-8 max-w-5xl mx-auto">
-        <h1 className="text-2xl font-bold mb-8">Dashboard</h1>
+        <h1 className="text-3xl font-bold mb-8">Dashboard</h1>
         <p className="text-sm text-destructive">Failed to load dashboard stats.</p>
       </div>
     );
@@ -102,15 +123,18 @@ export default function DashboardPage() {
 
   return (
     <div className="p-8 max-w-5xl mx-auto">
-      <h1 className="text-2xl font-bold mb-8">Dashboard</h1>
+      <div className="mb-8">
+        <p className="text-xs font-bold tracking-widest uppercase text-muted-foreground/50 mb-1">Overview</p>
+        <h1 className="text-3xl font-bold">Dashboard</h1>
+      </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         <StatCard label="Total Tickets" value={stats.totalTickets} />
-        <StatCard label="Open Tickets" value={stats.openTickets} />
+        <StatCard label="Open Tickets" value={stats.openTickets} highlight />
         <StatCard
           label="Resolved by AI"
           value={stats.aiResolvedCount}
-          sub="tickets auto-resolved"
+          sub="auto-resolved"
         />
         <StatCard
           label="AI Resolution Rate"
@@ -118,44 +142,38 @@ export default function DashboardPage() {
           sub="of all tickets"
         />
         <StatCard
-          label="Avg Resolution Time"
+          label="Avg Resolution"
           value={stats.avgResolutionMs != null ? formatDuration(stats.avgResolutionMs) : "—"}
-          sub={stats.avgResolutionMs != null ? "from creation to resolved" : "no resolved tickets yet"}
+          sub={stats.avgResolutionMs != null ? "creation to resolved" : "no resolved tickets"}
           className="sm:col-span-2 lg:col-span-1"
         />
       </div>
 
-      <div className="mt-8 rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-        <h2 className="text-sm font-medium text-gray-500 mb-6">Tickets per day — last 30 days</h2>
+      <div className="mt-6 card-panel">
+        <p className="text-xs font-bold tracking-widest uppercase text-muted-foreground/60 mb-6">
+          Tickets per day — last 30 days
+        </p>
         {countsPending ? (
-          <div className="h-48 animate-pulse bg-gray-100 rounded-lg" />
+          <div className="h-48 animate-pulse bg-white/4 rounded-lg" />
         ) : (
           <ResponsiveContainer width="100%" height={220}>
             <BarChart data={chartData} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" vertical={false} />
+              <CartesianGrid strokeDasharray="3 3" stroke="oklch(1 0 0 / 5%)" vertical={false} />
               <XAxis
                 dataKey="date"
-                tick={{ fontSize: 11, fill: "#9ca3af" }}
+                tick={{ fontSize: 11, fill: "oklch(0.52 0.02 260)", fontFamily: "JetBrains Mono" }}
                 tickLine={false}
                 axisLine={false}
                 interval={4}
               />
               <YAxis
                 allowDecimals={false}
-                tick={{ fontSize: 11, fill: "#9ca3af" }}
+                tick={{ fontSize: 11, fill: "oklch(0.52 0.02 260)", fontFamily: "JetBrains Mono" }}
                 tickLine={false}
                 axisLine={false}
               />
-              <Tooltip
-                cursor={{ fill: "#f9fafb" }}
-                contentStyle={{
-                  border: "1px solid #e5e7eb",
-                  borderRadius: 8,
-                  fontSize: 12,
-                  boxShadow: "0 1px 3px rgba(0,0,0,0.08)",
-                }}
-              />
-              <Bar dataKey="Tickets" fill="#6366f1" radius={[4, 4, 0, 0]} maxBarSize={32} />
+              <Tooltip content={<CustomTooltip />} cursor={{ fill: "oklch(1 0 0 / 4%)" }} />
+              <Bar dataKey="Tickets" fill="oklch(0.79 0.17 76)" radius={[4, 4, 0, 0]} maxBarSize={28} />
             </BarChart>
           </ResponsiveContainer>
         )}

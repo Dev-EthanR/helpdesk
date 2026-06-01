@@ -68,7 +68,10 @@ export default function TicketsPage() {
 
   return (
     <div className="p-8 max-w-5xl mx-auto">
-      <h1 className="text-2xl font-bold mb-6">Tickets</h1>
+      <div className="mb-6">
+        <p className="text-xs font-bold tracking-widest uppercase text-muted-foreground/50 mb-1">Queue</p>
+        <h1 className="text-3xl font-bold">Tickets</h1>
+      </div>
 
       <TicketFilters
         searchInput={searchInput}
