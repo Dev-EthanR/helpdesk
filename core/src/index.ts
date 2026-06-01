@@ -4,3 +4,4 @@ export * from "./schemas/inboundEmail";
 export * from "./schemas/assignTicket";
 export * from "./schemas/message";
 export * from "./schemas/createReply";
+export * from "./schemas/ticketStats";

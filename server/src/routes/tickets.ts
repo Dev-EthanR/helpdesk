@@ -2,6 +2,7 @@ import { Router } from 'express'
 import { prisma } from '../lib/prisma'
 import { polishReply, summarizeTicket } from '../lib/ai'
 import { TicketStatus, TicketCategory, assignTicketSchema, createReplySchema } from '@helpdesk/core'
+import type { TicketStats } from '@helpdesk/core'
 import { validationError } from '../lib/validationError'
 
 const router = Router()
@@ -17,6 +18,33 @@ const ticketSelect = {
   category: true, fromEmail: true, fromName: true,
   assigneeId: true, createdAt: true, updatedAt: true,
 } as const
+
+router.get('/stats', async (_req, res) => {
+  const [row] = await prisma.$queryRaw<TicketStats[]>`SELECT * FROM get_ticket_stats()`
+  res.json(row)
+})
+
+type DailyCountRow = { date: Date; count: number }
+
+router.get('/daily-counts', async (_req, res) => {
+  const rows = await prisma.$queryRaw<DailyCountRow[]>`
+    SELECT
+      d::date                 AS date,
+      COUNT(t.id)::int        AS count
+    FROM generate_series(
+      (NOW() - INTERVAL '29 days')::date,
+      NOW()::date,
+      INTERVAL '1 day'
+    ) AS d
+    LEFT JOIN "Ticket" t ON t."createdAt"::date = d::date
+    GROUP BY d::date
+    ORDER BY d::date
+  `
+  res.json(rows.map((r) => ({
+    date: r.date instanceof Date ? r.date.toISOString().slice(0, 10) : String(r.date).slice(0, 10),
+    count: Number(r.count),
+  })))
+})
 
 router.get('/agents', async (_req, res) => {
   const agents = await prisma.user.findMany({

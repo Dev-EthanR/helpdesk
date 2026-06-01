@@ -4,6 +4,7 @@ import boss from '../lib/boss'
 import { prisma } from '../lib/prisma'
 import { autoResolveTicket } from '../lib/ai'
 import { TicketStatus } from '../generated/prisma/enums'
+import { AI_AGENT_ID } from '../lib/constants'
 
 export const AUTO_RESOLVE_TICKET_QUEUE = 'auto-resolve-ticket'
 
@@ -35,7 +36,7 @@ export async function registerAutoResolveWorker() {
       if (!result) {
         await prisma.ticket.update({
           where: { id: ticketId },
-          data: { status: TicketStatus.open },
+          data: { status: TicketStatus.open, assigneeId: null },
         })
         return
       }
@@ -46,14 +47,14 @@ export async function registerAutoResolveWorker() {
         }),
         prisma.ticket.update({
           where: { id: ticketId },
-          data: { status: TicketStatus.resolved },
+          data: { status: TicketStatus.resolved, resolvedByAi: true, resolvedAt: new Date() },
         }),
       ])
     } catch (err) {
       console.error(`[auto-resolve] failed for ticket ${ticketId}:`, err)
       await prisma.ticket.update({
         where: { id: ticketId },
-        data: { status: TicketStatus.open },
+        data: { status: TicketStatus.open, assigneeId: null },
       })
     }
   })

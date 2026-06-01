@@ -2,6 +2,7 @@ import "dotenv/config";
 import { hashPassword } from "better-auth/crypto";
 import { prisma } from "./lib/prisma";
 import { Role } from "./generated/prisma/enums";
+import { AI_AGENT_ID } from "./lib/constants";
 
 const email = process.env.ADMIN_EMAIL;
 const password = process.env.ADMIN_PASSWORD;
@@ -11,35 +12,46 @@ if (!email || !password) {
   process.exit(1);
 }
 
-const existing = await prisma.user.findUnique({ where: { email } });
-if (existing) {
-  console.log(`Admin user already exists: ${email}`);
-  process.exit(0);
-}
+await prisma.user.upsert({
+  where: { id: AI_AGENT_ID },
+  update: {},
+  create: {
+    id: AI_AGENT_ID,
+    name: "AI",
+    email: "ai@helpdesk.internal",
+    emailVerified: false,
+    role: Role.agent,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  },
+});
 
-const user = await prisma.user.create({
-  data: {
-    id: crypto.randomUUID(),
+const admin = await prisma.user.upsert({
+  where: { email },
+  update: {},
+  create: {
     name: "Admin",
     email,
-    emailVerified: false,
+    emailVerified: true,
     role: Role.admin,
     createdAt: new Date(),
     updatedAt: new Date(),
   },
 });
 
-await prisma.account.create({
-  data: {
-    id: crypto.randomUUID(),
+await prisma.account.upsert({
+  where: { providerId_accountId: { providerId: "credential", accountId: email } },
+  update: {},
+  create: {
+    id: admin.id + "-account",
     accountId: email,
     providerId: "credential",
-    userId: user.id,
+    userId: admin.id,
     password: await hashPassword(password),
     createdAt: new Date(),
     updatedAt: new Date(),
   },
 });
 
-console.log(`Admin user created: ${email}`);
+console.log(`Seeded — admin: ${email}, AI agent id: ${AI_AGENT_ID}`);
 await prisma.$disconnect();

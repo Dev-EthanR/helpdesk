@@ -1,6 +1,7 @@
 import { hashPassword } from 'better-auth/crypto'
 import { prisma } from './lib/prisma'
 import { Role } from './generated/prisma/enums'
+import { AI_AGENT_ID } from './lib/constants'
 
 const email = process.env.TEST_ADMIN_EMAIL
 const password = process.env.TEST_ADMIN_PASSWORD
@@ -17,6 +18,18 @@ await prisma.account.deleteMany()
 await prisma.verification.deleteMany()
 await prisma.ticket.deleteMany()
 await prisma.user.deleteMany()
+
+await prisma.user.create({
+  data: {
+    id: AI_AGENT_ID,
+    name: 'AI',
+    email: 'ai@helpdesk.internal',
+    emailVerified: false,
+    role: Role.agent,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  },
+})
 
 const admin = await prisma.user.create({
   data: {
@@ -42,5 +55,5 @@ await prisma.account.create({
   },
 })
 
-console.log(`Test DB seeded — admin: ${email}`)
+console.log(`Test DB seeded — admin: ${email}, AI agent id: ${AI_AGENT_ID}`)
 await prisma.$disconnect()

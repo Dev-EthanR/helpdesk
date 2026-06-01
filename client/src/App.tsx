@@ -7,6 +7,7 @@ import Navbar from './components/Navbar'
 import UsersPage from './pages/UsersPage'
 import TicketsPage from './pages/TicketsPage'
 import TicketDetailPage from './pages/TicketDetailPage'
+import DashboardPage from './pages/DashboardPage'
 import { Skeleton } from './components/ui/skeleton'
 
 function Home() {
@@ -53,7 +54,7 @@ function App() {
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route element={<AuthLayout />}>
-        <Route path="/" element={<Home />} />
+        <Route path="/" element={<DashboardPage />} />
         <Route path="/tickets" element={<TicketsPage />} />
         <Route path="/tickets/:id" element={<TicketDetailPage />} />
         <Route element={<AdminGuard />}>

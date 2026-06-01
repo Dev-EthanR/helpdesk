@@ -10,10 +10,17 @@ import type { Ticket } from "@/lib/types";
 const API = import.meta.env.VITE_API_URL;
 const PAGE_SIZE = 10;
 
-type TicketsResponse = { data: Ticket[]; total: number; page: number; pageSize: number };
+type TicketsResponse = {
+  data: Ticket[];
+  total: number;
+  page: number;
+  pageSize: number;
+};
 
 export default function TicketsPage() {
-  const [sorting, setSorting] = useState<SortingState>([{ id: "createdAt", desc: true }]);
+  const [sorting, setSorting] = useState<SortingState>([
+    { id: "createdAt", desc: true },
+  ]);
   const [statusFilter, setStatusFilter] = useState(ALL);
   const [categoryFilter, setCategoryFilter] = useState(ALL);
   const [searchInput, setSearchInput] = useState("");
@@ -32,9 +39,16 @@ export default function TicketsPage() {
 
   const sortBy = sorting[0]?.id ?? "createdAt";
   const sortOrder = sorting[0]?.desc === false ? "asc" : "desc";
-
   const { data, isPending, isError } = useQuery({
-    queryKey: ["tickets", sortBy, sortOrder, statusFilter, categoryFilter, search, page],
+    queryKey: [
+      "tickets",
+      sortBy,
+      sortOrder,
+      statusFilter,
+      categoryFilter,
+      search,
+      page,
+    ],
     queryFn: () =>
       axios
         .get<TicketsResponse>(`${API}/api/tickets`, {

@@ -18,6 +18,12 @@ export default function Navbar() {
           Helpdesk
         </Link>
         <Link
+          to="/"
+          className="text-sm text-gray-600 hover:text-gray-900 transition-colors"
+        >
+          Dashboard
+        </Link>
+        <Link
           to="/tickets"
           className="text-sm text-gray-600 hover:text-gray-900 transition-colors"
         >

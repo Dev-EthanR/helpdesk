@@ -7,6 +7,7 @@ import { validationError } from '../lib/validationError'
 import boss from '../lib/boss'
 import { CLASSIFY_TICKET_QUEUE } from '../workers/classifyTicket'
 import { AUTO_RESOLVE_TICKET_QUEUE } from '../workers/autoResolveTicket'
+import { AI_AGENT_ID } from '../lib/constants'
 
 const router = Router()
 
@@ -17,7 +18,7 @@ router.post('/email', async (req, res) => {
   if (!result.success) return validationError(res, result)
   const { subject, body, fromEmail, fromName } = result.data
   const ticket = await prisma.ticket.create({
-    data: { subject, body, fromEmail, fromName: fromName ?? null, category: TicketCategory.general_question },
+    data: { subject, body, fromEmail, fromName: fromName ?? null, category: TicketCategory.general_question, assigneeId: AI_AGENT_ID },
   })
   res.status(201).json({ id: ticket.id })
 
