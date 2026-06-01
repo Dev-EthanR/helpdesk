@@ -1,0 +1,13 @@
+node_modules
+**/node_modules
+.git
+**/.env
+**/.env.*
+!server/.env.example
+**/dist
+e2e/tests/
+e2e/node_modules/
+e2e/*.ts
+e2e/.env*
+**/*.test.ts
+**/*.spec.ts

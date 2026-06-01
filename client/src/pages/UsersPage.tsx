@@ -8,7 +8,7 @@ import EditUserDialog from '@/components/EditUserDialog'
 import DeleteUserDialog from '@/components/DeleteUserDialog'
 import type { User } from '@/lib/types'
 
-const API = import.meta.env.VITE_API_URL
+const API = import.meta.env.VITE_API_URL ?? ""
 
 type DialogState =
   | { mode: 'create' }

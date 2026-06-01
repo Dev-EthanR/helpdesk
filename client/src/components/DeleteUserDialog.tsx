@@ -10,7 +10,7 @@ import {
 } from '@/components/ui/dialog'
 import type { User } from '@/lib/types'
 
-const API = import.meta.env.VITE_API_URL
+const API = import.meta.env.VITE_API_URL ?? ""
 
 interface DeleteUserDialogProps {
   user: User | null

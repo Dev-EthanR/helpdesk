@@ -7,7 +7,7 @@ import { TicketsTable } from "@/components/TicketsTable";
 import { TicketPagination } from "@/components/TicketPagination";
 import type { Ticket } from "@/lib/types";
 
-const API = import.meta.env.VITE_API_URL;
+const API = import.meta.env.VITE_API_URL ?? "";
 const PAGE_SIZE = 10;
 
 type TicketsResponse = {

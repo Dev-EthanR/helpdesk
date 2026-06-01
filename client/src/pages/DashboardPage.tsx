@@ -12,7 +12,7 @@ import {
 } from "recharts";
 import type { TicketStats, TicketDailyCount } from "@helpdesk/core";
 
-const API = import.meta.env.VITE_API_URL;
+const API = import.meta.env.VITE_API_URL ?? "";
 
 function formatDuration(ms: number): string {
   const seconds = Math.floor(ms / 1000);

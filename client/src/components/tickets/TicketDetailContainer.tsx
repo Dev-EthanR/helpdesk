@@ -13,7 +13,7 @@ import { TicketDetailSkeleton } from '@/components/tickets/TicketSkeleton'
 import type { Ticket } from '@/lib/types'
 import { type CreateReplyValues, type Message } from '@helpdesk/core'
 
-const API = import.meta.env.VITE_API_URL
+const API = import.meta.env.VITE_API_URL ?? ""
 
 type Agent = { id: string; name: string | null; email: string }
 

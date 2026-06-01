@@ -1,6 +1,7 @@
 import "./instrument";
 import * as Sentry from "@sentry/node";
 import express from "express";
+import path from "path";
 import cors from "cors";
 import rateLimit from "express-rate-limit";
 import { toNodeHandler } from "better-auth/node";
@@ -62,6 +63,15 @@ app.use("/api/tickets", requireAuth, ticketsRouter);
 app.get("/debug-sentry", () => {
   throw new Error("Sentry is configured correctly!");
 });
+
+if (process.env.NODE_ENV === "production") {
+  const distPath = path.resolve(__dirname, "../../client/dist");
+  app.use(express.static(distPath));
+  app.use((_req, res) => {
+    res.sendFile(path.join(distPath, "index.html"));
+  });
+}
+
 Sentry.setupExpressErrorHandler(app);
 
 await boss.start();
