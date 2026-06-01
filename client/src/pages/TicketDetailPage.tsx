@@ -1,12 +1,21 @@
 import { useParams, Link } from 'react-router'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import axios from 'axios'
 import { ArrowLeft } from 'lucide-react'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Card, CardContent } from '@/components/ui/card'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import type { Ticket } from '@/lib/types'
 
 const API = import.meta.env.VITE_API_URL
+
+type Agent = { id: string; name: string | null; email: string }
 
 const STATUS_STYLES: Record<Ticket['status'], string> = {
   open: 'bg-blue-50 text-blue-700 ring-blue-600/20',
@@ -41,6 +50,7 @@ function MetaLabel({ children }: { children: React.ReactNode }) {
 
 export default function TicketDetailPage() {
   const { id } = useParams<{ id: string }>()
+  const queryClient = useQueryClient()
 
   const { data: ticket, isPending, isError } = useQuery({
     queryKey: ['tickets', id],
@@ -48,6 +58,24 @@ export default function TicketDetailPage() {
       axios
         .get<Ticket>(`${API}/api/tickets/${id}`, { withCredentials: true })
         .then((r) => r.data),
+  })
+
+  const { data: agents = [] } = useQuery({
+    queryKey: ['agents'],
+    queryFn: () =>
+      axios
+        .get<Agent[]>(`${API}/api/tickets/agents`, { withCredentials: true })
+        .then((r) => r.data),
+  })
+
+  const assignMutation = useMutation({
+    mutationFn: (assigneeId: string | null) =>
+      axios.patch(
+        `${API}/api/tickets/${id}/assignee`,
+        { assigneeId },
+        { withCredentials: true },
+      ),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['tickets', id] }),
   })
 
   return (
@@ -107,6 +135,35 @@ export default function TicketDetailPage() {
               </div>
 
               <div className="space-y-4">
+                <div className="space-y-2">
+                  <MetaLabel>Assignee</MetaLabel>
+                  <Select
+                    value={ticket.assigneeId ?? ''}
+                    onValueChange={(val) =>
+                      assignMutation.mutate(val === '' ? null : val)
+                    }
+                    disabled={assignMutation.isPending}
+                  >
+                    <SelectTrigger className="w-full">
+                      <SelectValue>
+                        {(v: string) => {
+                          if (!v) return 'Unassigned'
+                          const a = agents.find((a) => a.id === v)
+                          return a?.name ?? a?.email ?? 'Unassigned'
+                        }}
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="">Unassigned</SelectItem>
+                      {agents.map((agent) => (
+                        <SelectItem key={agent.id} value={agent.id}>
+                          {agent.name ?? agent.email}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
                 <div className="space-y-2">
                   <MetaLabel>Received</MetaLabel>
                   <div>
@@ -169,10 +226,16 @@ function TicketSkeleton() {
               <Skeleton className="h-3.5 w-28" />
             </div>
           </div>
-          <div className="space-y-2">
-            <Skeleton className="h-3 w-16" />
-            <Skeleton className="h-3.5 w-24" />
-            <Skeleton className="h-3 w-16" />
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Skeleton className="h-3 w-16" />
+              <Skeleton className="h-8 w-full rounded-lg" />
+            </div>
+            <div className="space-y-2">
+              <Skeleton className="h-3 w-16" />
+              <Skeleton className="h-3.5 w-24" />
+              <Skeleton className="h-3 w-16" />
+            </div>
           </div>
         </div>
       </div>

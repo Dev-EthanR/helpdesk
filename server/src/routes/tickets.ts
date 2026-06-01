@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import { prisma } from '../lib/prisma'
-import { TicketStatus, TicketCategory } from '@helpdesk/core'
+import { TicketStatus, TicketCategory, assignTicketSchema } from '@helpdesk/core'
+import { validationError } from '../lib/validationError'
 
 const router = Router()
 
@@ -15,6 +16,37 @@ const ticketSelect = {
   category: true, fromEmail: true, fromName: true,
   assigneeId: true, createdAt: true, updatedAt: true,
 } as const
+
+router.get('/agents', async (_req, res) => {
+  const agents = await prisma.user.findMany({
+    where: { deletedAt: null },
+    select: { id: true, name: true, email: true },
+    orderBy: { name: 'asc' },
+  })
+  res.json(agents)
+})
+
+router.patch('/:id/assignee', async (req, res) => {
+  const result = assignTicketSchema.safeParse(req.body)
+  if (!result.success) return validationError(res, result)
+
+  const ticket = await prisma.ticket.findUnique({ where: { id: req.params.id } })
+  if (!ticket) return res.status(404).json({ error: 'Ticket not found' })
+
+  if (result.data.assigneeId !== null) {
+    const agent = await prisma.user.findFirst({
+      where: { id: result.data.assigneeId, deletedAt: null },
+    })
+    if (!agent) return res.status(400).json({ error: 'Agent not found' })
+  }
+
+  const updated = await prisma.ticket.update({
+    select: ticketSelect,
+    where: { id: req.params.id },
+    data: { assigneeId: result.data.assigneeId, updatedAt: new Date() },
+  })
+  res.json(updated)
+})
 
 router.get('/:id', async (req, res) => {
   const ticket = await prisma.ticket.findUnique({

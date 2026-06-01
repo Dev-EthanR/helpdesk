@@ -20,6 +20,11 @@ export const inboundEmailSchema = z.object({
 })
 export type InboundEmailValues = z.infer<typeof inboundEmailSchema>
 
+export const assignTicketSchema = z.object({
+  assigneeId: z.string().min(1, 'Assignee ID is required').nullable(),
+})
+export type AssignTicketValues = z.infer<typeof assignTicketSchema>
+
 export const ticketSchema = z.object({
   id:         z.string(),
   subject:    z.string(),
