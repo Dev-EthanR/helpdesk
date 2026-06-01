@@ -4,9 +4,13 @@ import axios from "axios";
 import type { SortingState } from "@tanstack/react-table";
 import { TicketFilters, ALL } from "@/components/TicketFilters";
 import { TicketsTable } from "@/components/TicketsTable";
+import { TicketPagination } from "@/components/TicketPagination";
 import type { Ticket } from "@/lib/types";
 
 const API = import.meta.env.VITE_API_URL;
+const PAGE_SIZE = 10;
+
+type TicketsResponse = { data: Ticket[]; total: number; page: number; pageSize: number };
 
 export default function TicketsPage() {
   const [sorting, setSorting] = useState<SortingState>([{ id: "createdAt", desc: true }]);
@@ -14,24 +18,32 @@ export default function TicketsPage() {
   const [categoryFilter, setCategoryFilter] = useState(ALL);
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
 
   useEffect(() => {
     const timer = setTimeout(() => setSearch(searchInput.trim()), 300);
     return () => clearTimeout(timer);
   }, [searchInput]);
 
+  // Reset to page 1 whenever filters or search change
+  useEffect(() => {
+    setPage(1);
+  }, [search, statusFilter, categoryFilter]);
+
   const sortBy = sorting[0]?.id ?? "createdAt";
   const sortOrder = sorting[0]?.desc === false ? "asc" : "desc";
 
-  const { data: tickets, isPending, isError } = useQuery({
-    queryKey: ["tickets", sortBy, sortOrder, statusFilter, categoryFilter, search],
+  const { data, isPending, isError } = useQuery({
+    queryKey: ["tickets", sortBy, sortOrder, statusFilter, categoryFilter, search, page],
     queryFn: () =>
       axios
-        .get<Ticket[]>(`${API}/api/tickets`, {
+        .get<TicketsResponse>(`${API}/api/tickets`, {
           withCredentials: true,
           params: {
             sortBy,
             sortOrder,
+            page,
+            pageSize: PAGE_SIZE,
             ...(statusFilter !== ALL ? { status: statusFilter } : {}),
             ...(categoryFilter !== ALL ? { category: categoryFilter } : {}),
             ...(search ? { search } : {}),
@@ -58,10 +70,17 @@ export default function TicketsPage() {
       )}
 
       <TicketsTable
-        tickets={tickets}
+        tickets={data?.data}
         isPending={isPending}
         sorting={sorting}
         onSortingChange={setSorting}
+      />
+
+      <TicketPagination
+        page={page}
+        pageSize={PAGE_SIZE}
+        total={data?.total ?? 0}
+        onPageChange={setPage}
       />
     </div>
   );

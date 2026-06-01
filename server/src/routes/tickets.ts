@@ -31,22 +31,33 @@ router.get('/', async (req, res) => {
 
   const search = typeof req.query.search === 'string' ? req.query.search.trim() : undefined
 
-  const tickets = await prisma.ticket.findMany({
-    select: ticketSelect,
-    where: {
-      ...(status ? { status } : {}),
-      ...(category ? { category } : {}),
-      ...(search ? {
-        OR: [
-          { subject:   { contains: search, mode: 'insensitive' } },
-          { fromEmail: { contains: search, mode: 'insensitive' } },
-          { fromName:  { contains: search, mode: 'insensitive' } },
-        ],
-      } : {}),
-    },
-    orderBy: { [sortBy]: sortOrder },
-  })
-  res.json(tickets)
+  const page = Math.max(1, parseInt(req.query.page as string) || 1)
+  const pageSize = Math.min(100, Math.max(1, parseInt(req.query.pageSize as string) || 10))
+
+  const where = {
+    ...(status ? { status } : {}),
+    ...(category ? { category } : {}),
+    ...(search ? {
+      OR: [
+        { subject:   { contains: search, mode: 'insensitive' as const } },
+        { fromEmail: { contains: search, mode: 'insensitive' as const } },
+        { fromName:  { contains: search, mode: 'insensitive' as const } },
+      ],
+    } : {}),
+  }
+
+  const [data, total] = await prisma.$transaction([
+    prisma.ticket.findMany({
+      select: ticketSelect,
+      where,
+      orderBy: { [sortBy]: sortOrder },
+      skip: (page - 1) * pageSize,
+      take: pageSize,
+    }),
+    prisma.ticket.count({ where }),
+  ])
+
+  res.json({ data, total, page, pageSize })
 })
 
 export default router
