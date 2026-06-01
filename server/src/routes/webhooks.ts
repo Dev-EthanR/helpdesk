@@ -4,6 +4,8 @@ import { prisma } from '../lib/prisma'
 import { TicketCategory } from '../generated/prisma/enums'
 import { requireWebhookSecret } from '../middleware/requireWebhookSecret'
 import { validationError } from '../lib/validationError'
+import boss from '../lib/boss'
+import { CLASSIFY_TICKET_QUEUE } from '../workers/classifyTicket'
 
 const router = Router()
 
@@ -17,6 +19,8 @@ router.post('/email', async (req, res) => {
     data: { subject, body, fromEmail, fromName: fromName ?? null, category: TicketCategory.general_question },
   })
   res.status(201).json({ id: ticket.id })
+
+  await boss.send(CLASSIFY_TICKET_QUEUE, { ticketId: ticket.id, subject, body })
 })
 
 export default router

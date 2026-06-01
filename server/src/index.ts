@@ -4,10 +4,12 @@ import rateLimit from 'express-rate-limit'
 import { toNodeHandler } from 'better-auth/node'
 import { auth } from './lib/auth'
 import { prisma } from './lib/prisma'
+import boss from './lib/boss'
 import { requireAdmin, requireAuth } from './middleware/requireAuth'
 import adminRouter from './routes/admin'
 import webhooksRouter from './routes/webhooks'
 import ticketsRouter from './routes/tickets'
+import { registerClassifyTicketWorker } from './workers/classifyTicket'
 
 // Startup validation
 const REQUIRED_ENV = ['BETTER_AUTH_SECRET', 'DATABASE_URL'] as const
@@ -53,6 +55,9 @@ app.get('/api/health', async (_req, res) => {
 app.use('/api/admin', requireAdmin, adminRouter)
 app.use('/api/webhooks', webhooksRouter)
 app.use('/api/tickets', requireAuth, ticketsRouter)
+
+await boss.start()
+await registerClassifyTicketWorker()
 
 app.listen(PORT, () => {
   console.log(`Server running on http://localhost:${PORT}`)

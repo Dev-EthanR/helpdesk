@@ -1,5 +1,24 @@
 import { generateText } from 'ai'
 import { openai } from '@ai-sdk/openai'
+import { TicketCategory } from '../generated/prisma/enums'
+
+const VALID_CATEGORIES = Object.values(TicketCategory)
+
+export async function classifyTicket(ticket: { subject: string; body: string }): Promise<TicketCategory> {
+  const { text } = await generateText({
+    model: openai('gpt-5-nano'),
+    system: `You are a customer support classifier. Classify the support ticket into exactly one of these categories:
+- general_question: General inquiries, feedback, or questions not fitting other categories
+- technical_question: Technical issues, bugs, errors, or how-to questions
+- refund_request: Requests for refunds, returns, or billing disputes
+
+Respond with only the category name, nothing else.`,
+    prompt: `Subject: ${ticket.subject}\n\n${ticket.body}`,
+  })
+
+  const category = text.trim() as TicketCategory
+  return VALID_CATEGORIES.includes(category) ? category : TicketCategory.general_question
+}
 
 export async function summarizeTicket(
   subject: string,
