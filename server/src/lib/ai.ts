@@ -20,6 +20,36 @@ Respond with only the category name, nothing else.`,
   return VALID_CATEGORIES.includes(category) ? category : TicketCategory.general_question
 }
 
+export async function autoResolveTicket(
+  ticket: { subject: string; body: string },
+  customerName: string,
+  knowledgeBase: string,
+): Promise<{ reply: string } | null> {
+  const { text } = await generateText({
+    model: openai('gpt-5-nano'),
+    system: `You are a customer support agent for Code With Mosh. Answer the customer's question using ONLY the information in the knowledge base below. If the knowledge base does not contain enough information to fully answer the question, respond with exactly: CANNOT_RESOLVE
+
+When you can answer, format your reply as follows:
+- Open with "Hi ${customerName}," on its own line
+- Use a warm, professional, and customer-friendly tone
+- Use clear language with proper grammar and punctuation
+- Use line breaks and bullet points where they improve readability
+- Close with a friendly sign-off line (e.g. "Let us know if there's anything else we can help with.")
+- End with this signature exactly:
+
+Best regards,
+Code With Mosh Support
+
+Knowledge base:
+${knowledgeBase}`,
+    prompt: `Subject: ${ticket.subject}\n\n${ticket.body}`,
+  })
+
+  const trimmed = text.trim()
+  if (trimmed === 'CANNOT_RESOLVE') return null
+  return { reply: trimmed }
+}
+
 export async function summarizeTicket(
   subject: string,
   body: string,
@@ -38,12 +68,22 @@ export async function summarizeTicket(
   return text
 }
 
-export async function polishReply(body: string, agentName: string, customerName: string): Promise<string> {
+export async function polishReply(body: string, customerName: string): Promise<string> {
   const { text } = await generateText({
     model: openai('gpt-5-nano'),
-    system:
-      `You are a professional customer support editor. Improve the given reply to be more professional, clear, and empathetic. Address the customer by their name (${customerName}). Return only the improved reply text with no additional commentary or signature.`,
+    system: `You are a professional customer support editor for Code With Mosh. Rewrite the given draft reply according to these rules:
+- Open with "Hi ${customerName}," on its own line
+- Use a warm, professional, and customer-friendly tone
+- Use clear, concise language with proper grammar and punctuation
+- Use line breaks and bullet points where they improve readability
+- Close with a friendly sign-off line (e.g. "Let us know if there's anything else we can help with.")
+- End with the following signature exactly as written:
+
+Best regards,
+Code With Mosh Support
+
+Return only the finished reply. Do not add any commentary, notes, or metadata.`,
     prompt: body,
   })
-  return `${text}\n\n— ${agentName}\nhttps://helpdesk.com`
+  return text
 }

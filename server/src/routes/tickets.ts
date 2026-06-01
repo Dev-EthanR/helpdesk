@@ -99,9 +99,8 @@ router.post('/:id/polish-reply', async (req, res) => {
   if (!ticket) return res.status(404).json({ error: 'Ticket not found' })
 
   try {
-    const agentName = res.locals.session.user.name ?? res.locals.session.user.email
     const customerName = (ticket.fromName ?? ticket.fromEmail).split(' ')[0]
-    const text = await polishReply(result.data.body, agentName, customerName)
+    const text = await polishReply(result.data.body, customerName)
     res.json({ body: text })
   } catch (err) {
     console.error('polish-reply error:', err)
@@ -151,7 +150,9 @@ router.get('/', async (req, res) => {
   const pageSize = Math.min(100, Math.max(1, parseInt(req.query.pageSize as string) || 10))
 
   const where = {
-    ...(status ? { status } : {}),
+    ...(status
+      ? { status }
+      : { status: { notIn: [TicketStatus.new, TicketStatus.processing] } }),
     ...(category ? { category } : {}),
     ...(search ? {
       OR: [

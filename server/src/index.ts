@@ -10,6 +10,7 @@ import adminRouter from './routes/admin'
 import webhooksRouter from './routes/webhooks'
 import ticketsRouter from './routes/tickets'
 import { registerClassifyTicketWorker } from './workers/classifyTicket'
+import { registerAutoResolveWorker } from './workers/autoResolveTicket'
 
 // Startup validation
 const REQUIRED_ENV = ['BETTER_AUTH_SECRET', 'DATABASE_URL'] as const
@@ -58,6 +59,7 @@ app.use('/api/tickets', requireAuth, ticketsRouter)
 
 await boss.start()
 await registerClassifyTicketWorker()
+await registerAutoResolveWorker()
 
 app.listen(PORT, () => {
   console.log(`Server running on http://localhost:${PORT}`)

@@ -6,6 +6,7 @@ import { requireWebhookSecret } from '../middleware/requireWebhookSecret'
 import { validationError } from '../lib/validationError'
 import boss from '../lib/boss'
 import { CLASSIFY_TICKET_QUEUE } from '../workers/classifyTicket'
+import { AUTO_RESOLVE_TICKET_QUEUE } from '../workers/autoResolveTicket'
 
 const router = Router()
 
@@ -21,6 +22,7 @@ router.post('/email', async (req, res) => {
   res.status(201).json({ id: ticket.id })
 
   await boss.send(CLASSIFY_TICKET_QUEUE, { ticketId: ticket.id, subject, body })
+  await boss.send(AUTO_RESOLVE_TICKET_QUEUE, { ticketId: ticket.id, subject, body })
 })
 
 export default router

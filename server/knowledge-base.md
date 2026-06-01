@@ -1,150 +1,19 @@
-# Code with Mosh -- Support Knowledge Base
+# Knowledge Base
 
-_Last Updated: 2026_
+## Password Reset
+Users can reset their password by clicking "Forgot Password" on the login page and entering their email address. They will receive a reset link valid for 24 hours. If the email does not arrive, check the spam folder or contact support.
 
-This document contains official support policies and troubleshooting
-guides for Code with Mosh courses.
+## Refund Policy
+We offer full refunds within 30 days of purchase, no questions asked. After 30 days, refunds are considered on a case-by-case basis. To request a refund, reply to your purchase confirmation email or contact support with your order number.
 
----
+## How to Change Your Password
+Log in to your account, go to Account Settings, and select "Change Password". Enter your current password followed by your new password twice. If you have forgotten your current password, use the "Forgot Password" flow on the login page instead.
 
-## 1. Account & Login Issues
+## Billing and Invoices
+Invoices are emailed automatically after each payment. You can also download past invoices from the Billing section of your account dashboard. For billing disputes or charge questions, include your order number when contacting support.
 
-### Q: I forgot my password. What should I do?
+## Cancel Subscription
+To cancel your subscription, go to Account Settings → Subscription and click "Cancel Plan". Your access continues until the end of the current billing period. Cancellation cannot be undone, but you may re-subscribe at any time.
 
-1.  Go to the login page.
-2.  Click **Forgot Password**.
-3.  Enter your registered email address.
-4.  Follow the instructions in the reset email.
-
-If you do not receive the email, check your spam or promotions folder.
-
----
-
-### Q: I'm not receiving the password reset email.
-
-Possible reasons: - The email was entered incorrectly. - The account was
-created using a different email. - The email is in your spam folder.
-
-If the email does not arrive within 10 minutes, contact support.
-
----
-
-## 2. Course Access & Purchases
-
-### Q: I purchased a course but cannot see it.
-
-Possible reasons: - You are logged in with a different email address. -
-The payment is still processing. - The purchase was not completed
-successfully.
-
-Check your receipt email for confirmation.
-
----
-
-### Q: Can I transfer a purchased course to another account?
-
-Courses are non-transferable and tied to the purchasing account.
-
----
-
-## 3. Lifetime Access
-
-### Q: What does Lifetime Access mean?
-
-Lifetime Access means: - You pay once. - You keep access permanently. -
-You receive future updates for that course.
-
-Lifetime Access applies only to the purchased course.
-
----
-
-## 4. Refund Policy
-
-### Q: What is the refund policy?
-
-- 30-day money-back guarantee.
-- Full refund if requested within 30 days of purchase.
-- Partial refund available if less than 80% of the course has been
-  completed.
-- No refund if 80% or more of the course has been completed.
-
-Refunds are processed within 5--10 business days.
-
----
-
-### Q: How do I request a refund?
-
-To request a refund: 1. Contact support within 30 days of purchase. 2.
-Provide your order receipt. 3. Include the reason for your request.
-
----
-
-## 5. Certificates
-
-### Q: Do you provide certificates?
-
-Yes. A certificate is issued upon course completion.
-
-Certificates are available inside your dashboard.
-
-Certificates are not accredited degrees.
-
----
-
-## 6. Downloading Content
-
-### Q: Can I download videos?
-
-- Videos are streamed online.
-- Source code is downloadable.
-- Offline video downloads are not supported.
-
----
-
-## 7. Technical Issues
-
-### Q: Videos are not playing.
-
-Try the following: - Clear your browser cache. - Use the latest version
-of Chrome or Edge. - Disable browser extensions. - Check your internet
-connection.
-
----
-
-### Q: The video quality is low.
-
-Video quality adjusts automatically based on internet speed. Ensure you
-have a stable internet connection.
-
----
-
-## 8. Coupon Codes
-
-### Q: My coupon code doesn't work.
-
-Possible reasons: - The coupon has expired. - The coupon was already
-used. - The coupon is not valid for the selected course.
-
-Only one coupon may be applied per purchase.
-
----
-
-## 9. Account Changes
-
-### Q: How do I change my email address?
-
-Contact support and provide: - Your current email - Your new email -
-Proof of purchase (if requested)
-
----
-
-## 10. Escalation Rules (Internal Policy)
-
-The system must escalate to a human agent if: - The user threatens legal
-action. - The user requests a refund outside the 30-day window. - The
-user disputes a charge or mentions a chargeback. - The issue involves
-account security concerns. - The system confidence score is low.
-
----
-
-End of Knowledge Base
+## Account Deletion
+To permanently delete your account, go to Account Settings → Danger Zone and click "Delete Account". This is irreversible and will remove all your data. If you just want to stop receiving emails, you can unsubscribe instead.
