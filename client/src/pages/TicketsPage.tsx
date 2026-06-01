@@ -1,77 +1,68 @@
-import { useQuery } from '@tanstack/react-query'
-import axios from 'axios'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
-import { Skeleton } from '@/components/ui/skeleton'
-import type { Ticket } from '@/lib/types'
+import { useState, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
+import axios from "axios";
+import type { SortingState } from "@tanstack/react-table";
+import { TicketFilters, ALL } from "@/components/TicketFilters";
+import { TicketsTable } from "@/components/TicketsTable";
+import type { Ticket } from "@/lib/types";
 
-const API = import.meta.env.VITE_API_URL
+const API = import.meta.env.VITE_API_URL;
 
 export default function TicketsPage() {
+  const [sorting, setSorting] = useState<SortingState>([{ id: "createdAt", desc: true }]);
+  const [statusFilter, setStatusFilter] = useState(ALL);
+  const [categoryFilter, setCategoryFilter] = useState(ALL);
+  const [searchInput, setSearchInput] = useState("");
+  const [search, setSearch] = useState("");
+
+  useEffect(() => {
+    const timer = setTimeout(() => setSearch(searchInput.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
+
+  const sortBy = sorting[0]?.id ?? "createdAt";
+  const sortOrder = sorting[0]?.desc === false ? "asc" : "desc";
+
   const { data: tickets, isPending, isError } = useQuery({
-    queryKey: ['tickets'],
+    queryKey: ["tickets", sortBy, sortOrder, statusFilter, categoryFilter, search],
     queryFn: () =>
       axios
-        .get<Ticket[]>(`${API}/api/tickets`, { withCredentials: true })
+        .get<Ticket[]>(`${API}/api/tickets`, {
+          withCredentials: true,
+          params: {
+            sortBy,
+            sortOrder,
+            ...(statusFilter !== ALL ? { status: statusFilter } : {}),
+            ...(categoryFilter !== ALL ? { category: categoryFilter } : {}),
+            ...(search ? { search } : {}),
+          },
+        })
         .then((r) => r.data),
-  })
-
-  const columns = ['Subject', 'From', 'Category', 'Status', 'Created']
+  });
 
   return (
     <div className="p-8 max-w-5xl mx-auto">
       <h1 className="text-2xl font-bold mb-6">Tickets</h1>
 
+      <TicketFilters
+        searchInput={searchInput}
+        onSearchChange={setSearchInput}
+        status={statusFilter}
+        onStatusChange={setStatusFilter}
+        category={categoryFilter}
+        onCategoryChange={setCategoryFilter}
+      />
+
       {isError && (
-        <p className="text-sm text-destructive">Failed to load tickets</p>
+        <p className="text-sm text-destructive mb-4">Failed to load tickets</p>
       )}
 
-      <Table>
-        <TableHeader>
-          <TableRow>
-            {columns.map((col) => (
-              <TableHead key={col}>{col}</TableHead>
-            ))}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {isPending
-            ? Array.from({ length: 5 }).map((_, i) => (
-                <TableRow key={i}>
-                  <TableCell><Skeleton className="h-4 w-48" /></TableCell>
-                  <TableCell><Skeleton className="h-4 w-36" /></TableCell>
-                  <TableCell><Skeleton className="h-4 w-24" /></TableCell>
-                  <TableCell><Skeleton className="h-4 w-16" /></TableCell>
-                  <TableCell><Skeleton className="h-4 w-20" /></TableCell>
-                </TableRow>
-              ))
-            : tickets?.map((ticket) => (
-                <TableRow key={ticket.id}>
-                  <TableCell className="font-medium">{ticket.subject}</TableCell>
-                  <TableCell>{ticket.fromEmail}</TableCell>
-                  <TableCell>
-                    <span className="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium bg-muted text-muted-foreground">
-                      {ticket.category.replace(/_/g, ' ')}
-                    </span>
-                  </TableCell>
-                  <TableCell>
-                    <span className="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium bg-muted text-muted-foreground">
-                      {ticket.status}
-                    </span>
-                  </TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {new Date(ticket.createdAt).toLocaleDateString()}
-                  </TableCell>
-                </TableRow>
-              ))}
-        </TableBody>
-      </Table>
+      <TicketsTable
+        tickets={tickets}
+        isPending={isPending}
+        sorting={sorting}
+        onSortingChange={setSorting}
+      />
     </div>
-  )
+  );
 }
